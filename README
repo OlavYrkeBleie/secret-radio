@@ -1,0 +1,24 @@
+secret radio
+============
+
+record voice -> scramble with a passphrase -> send file -> other side decodes
+
+just a thing i made so me and my friends can send voice messages that nobody else can listen to.
+not real encryption, just xor obfuscation on the audio bytes.
+sounds like static if u dont have the right code.
+
+requirements
+------------
+python 2.7
+pyaudio
+
+install pyaudio:
+  pip install pyaudio
+  (on windows if that fails, get the wheel from lfd.uci.edu/~gohlke/pythonlibs)
+
+usage
+-----
+1. both people open the program and type the same passphrase
+2. sender clicks record, talks, clicks stop, saves the file
+3. send the file (email, dropbox, whatever)
+4. receiver loads the file, enters same passphrase, clicks decode
