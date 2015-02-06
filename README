@@ -5,6 +5,7 @@ record voice -> scramble with a passphrase -> send file -> other side decodes
 
 just a thing i made so me and my friends can send voice messages that nobody else can listen to.
 not real encryption, just xor obfuscation on the audio bytes.
+if u open the wav file without the right code it just sounds like static.
 sounds like static if u dont have the right code.
 
 requirements
