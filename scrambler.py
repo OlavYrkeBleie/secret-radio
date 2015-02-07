@@ -1,20 +1,22 @@
 #!/usr/bin/env python
 # secret radio - voice scrambler
-# record voice with a passphrase, other side decodes with same passphrase
+# record voice, scramble with passphrase, save as wav
+# other side loads wav, enters same passphrase, hears the original
 #
 # python 2.7 + pyaudio
+# xor on the audio bytes with md5 of passphrase as key
 
 import Tkinter as tk
 import tkMessageBox
 import pyaudio
 import wave
+import hashlib
 import os
 
 CHUNK = 1024
 FORMAT = pyaudio.paInt16
 CHANNELS = 1
 RATE = 44100
-TMPFILE = "recording_tmp.wav"
 
 class App(tk.Frame):
 
@@ -32,56 +34,95 @@ class App(tk.Frame):
         self.code_var = tk.StringVar()
         tk.Entry(self, textvariable=self.code_var, show="*", width=22).grid(row=0, column=1, padx=5, pady=5)
 
-        # record buttons
         self.rec_btn = tk.Button(self, text="start recording", command=self.start_rec, width=14)
         self.rec_btn.grid(row=1, column=0, padx=5, pady=3)
-        self.stop_btn = tk.Button(self, text="stop", command=self.stop_rec, width=8)
-        self.stop_btn.grid(row=1, column=1, padx=5, pady=3)
-
-        tk.Button(self, text="save scrambled", command=self.save, width=14).grid(row=2, column=0, padx=5, pady=3)
+        tk.Button(self, text="stop", command=self.stop_rec, width=8).grid(row=1, column=1, padx=5, pady=3)
+        tk.Button(self, text="save scrambled", command=self.save_scrambled, width=14).grid(row=2, column=0, padx=5, pady=3)
         tk.Button(self, text="load + decode", command=self.decode, width=14).grid(row=3, column=0, padx=5, pady=3)
 
         self.pack(padx=8, pady=8)
 
-    def start_rec(self):
-        if not self.code_var.get():
+    def get_key(self):
+        code = self.code_var.get()
+        if not code:
             tkMessageBox.showerror("error", "enter a code first")
-            return
+            return None
+        # md5 gives 16 bytes, use as repeating xor key
+        return hashlib.md5(code.encode("utf-8")).digest()
+
+    def xor_audio(self, data, key):
+        # xor every byte with repeating key
+        # same function works for both scramble and unscramble (xor is symmetric)
+        out = bytearray(data)
+        klen = len(key)
+        for i in xrange(len(out)):
+            out[i] ^= key[i % klen]
+        return bytes(out)
+
+    def start_rec(self):
         self.frames = []
         self.recording = True
-
-        # open stream and record - this blocks the ui but works for now
         stream = self.audio.open(format=FORMAT, channels=CHANNELS,
                                  rate=RATE, input=True,
                                  frames_per_buffer=CHUNK)
-        # record until stop is clicked - todo: this doesnt work because of blocking
-        # need to fix this with threading
         while self.recording:
-            data = stream.read(CHUNK)
+            data = stream.read(CHUNK, exception_on_overflow=False)
             self.frames.append(data)
-            self.update()  # try to keep ui responsive
+            self.update()
         stream.stop_stream()
         stream.close()
 
     def stop_rec(self):
         self.recording = False
 
-    def save(self):
-        if not self.frames:
-            tkMessageBox.showerror("error", "nothing recorded")
+    def save_scrambled(self):
+        key = self.get_key()
+        if key is None:
             return
-        # just save raw for now, scramble coming soon
-        wf = wave.open("output.wav", "wb")
+        if not self.frames:
+            tkMessageBox.showerror("error", "nothing recorded yet")
+            return
+
+        raw = b"".join(self.frames)
+        scrambled = self.xor_audio(raw, key)
+
+        # save wav with scrambled audio data
+        # wav header stays normal, only the audio bytes are scrambled
+        wf = wave.open("scrambled.wav", "wb")
         wf.setnchannels(CHANNELS)
         wf.setsampwidth(self.audio.get_sample_size(FORMAT))
         wf.setframerate(RATE)
-        wf.writeframes(b"".join(self.frames))
+        wf.writeframes(scrambled)
         wf.close()
-        tkMessageBox.showinfo("saved", "saved to output.wav")
+        tkMessageBox.showinfo("saved", "saved as scrambled.wav\nsend this to the other person")
 
     def decode(self):
-        # todo
-        tkMessageBox.showinfo("todo", "decode not done yet")
+        key = self.get_key()
+        if key is None:
+            return
+
+        try:
+            wf = wave.open("scrambled.wav", "rb")
+            data = wf.readframes(wf.getnframes())
+            ch = wf.getnchannels()
+            sw = wf.getsampwidth()
+            fr = wf.getframerate()
+            wf.close()
+        except Exception as ex:
+            tkMessageBox.showerror("error", "couldnt open scrambled.wav: " + str(ex))
+            return
+
+        # xor to unscramble - same operation as scramble
+        audio = self.xor_audio(data, key)
+
+        # play it
+        stream = self.audio.open(format=self.audio.get_format_from_width(sw),
+                                 channels=ch, rate=fr, output=True)
+        # play in chunks so it doesnt hang
+        for i in xrange(0, len(audio), CHUNK):
+            stream.write(audio[i:i+CHUNK])
+        stream.stop_stream()
+        stream.close()
 
     def on_close(self):
         self.audio.terminate()
