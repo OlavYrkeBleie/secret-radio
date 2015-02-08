@@ -52,7 +52,8 @@ class App(tk.Frame):
 
     def xor_audio(self, data, key):
         # xor every byte with repeating key
-        # same function works for both scramble and unscramble (xor is symmetric)
+        # same function works for both scramble and unscramble
+        # xor(xor(x, k), k) == x always
         out = bytearray(data)
         klen = len(key)
         for i in xrange(len(out)):
