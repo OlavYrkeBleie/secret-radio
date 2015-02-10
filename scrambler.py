@@ -88,6 +88,7 @@ class App(tk.Frame):
         # use a thread so the ui doesnt freeze
         self.rec_thread = threading.Thread(target=self._rec_loop)
         self.rec_thread.daemon = True
+        # daemon=True so the thread dies when the window closes
         self.rec_thread.start()
 
     def _rec_loop(self):
