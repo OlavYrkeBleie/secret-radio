@@ -88,7 +88,6 @@ class App(tk.Frame):
         # use a thread so the ui doesnt freeze
         self.rec_thread = threading.Thread(target=self._rec_loop)
         self.rec_thread.daemon = True
-        # daemon=True so the thread dies when the window closes
         self.rec_thread.start()
 
     def _rec_loop(self):
@@ -170,6 +169,7 @@ class App(tk.Frame):
             format=self.audio.get_format_from_width(sw),
             channels=ch, rate=fr, output=True
         )
+        # play in chunks, playing whole thing at once caused buffer issues
         for i in xrange(0, len(audio), CHUNK):
             stream.write(audio[i:i+CHUNK])
         stream.stop_stream()
