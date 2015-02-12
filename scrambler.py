@@ -1,10 +1,17 @@
 #!/usr/bin/env python
-# secret radio - voice scrambler
-# record -> scramble with code -> save as wav
-# other side: load wav -> enter same code -> decode and play
+# secret radio - voice scrambler / descrambler
+# record voice, scramble with passphrase, send wav to someone, they decode it
 #
-# python 2.7 + pyaudio
-# xor obfuscation - not real encryption but makes audio unlistenable without the key
+# python 2.7
+# requires: pyaudio  (pip install pyaudio)
+#
+# how it works:
+#   take the raw pcm audio bytes from the microphone
+#   xor every byte with a repeating key derived from the passphrase (md5)
+#   save as wav - sounds like white noise without the key
+#   other side does the same xor to get the original audio back
+#
+# note: this is obfuscation, not encryption. dont use it for anything actually secret.
 
 import Tkinter as tk
 import tkFileDialog
@@ -20,12 +27,12 @@ FORMAT = pyaudio.paInt16
 CHANNELS = 1
 RATE = 44100
 
-class App(tk.Frame):
+class SecretRadio(tk.Frame):
 
     def __init__(self, master=None):
         tk.Frame.__init__(self, master)
         self.master = master
-        self.master.title("secret radio")
+        self.master.title("secret radio v0.4")
 
         self.audio = pyaudio.PyAudio()
         self.recording = False
@@ -35,42 +42,53 @@ class App(tk.Frame):
         self.build_ui()
 
     def build_ui(self):
-        # code entry
-        tk.Label(self, text="code:").grid(row=0, column=0, sticky="w", padx=5, pady=5)
+        # code / passphrase
+        tk.Label(self, text="passphrase:").grid(row=0, column=0, sticky="w", padx=5, pady=5)
         self.code_var = tk.StringVar()
-        tk.Entry(self, textvariable=self.code_var, show="*", width=22).grid(row=0, column=1, columnspan=2, padx=5, pady=5)
+        self.code_entry = tk.Entry(self, textvariable=self.code_var, show="*", width=20)
+        self.code_entry.grid(row=0, column=1, columnspan=2, padx=5, pady=5, sticky="ew")
+        # show passphrase checkbox
+        self.show_var = tk.BooleanVar()
+        tk.Checkbutton(self, text="show", variable=self.show_var, command=self.toggle_show).grid(row=0, column=3, padx=3)
 
-        # record
-        tk.Label(self, text="-- record --").grid(row=1, column=0, columnspan=3, pady=(8,2))
+        # record section
+        tk.Label(self, text="--- record ---").grid(row=1, column=0, columnspan=4, pady=(8,2))
         self.rec_btn = tk.Button(self, text="start recording", command=self.start_rec, width=14)
-        self.rec_btn.grid(row=2, column=0, padx=5, pady=3)
+        self.rec_btn.grid(row=2, column=0, columnspan=2, padx=5, pady=3)
         self.stop_btn = tk.Button(self, text="stop", command=self.stop_rec, width=8, state=tk.DISABLED)
-        self.stop_btn.grid(row=2, column=1, padx=5, pady=3)
-        self.save_btn = tk.Button(self, text="save scrambled", command=self.save_scrambled, width=14, state=tk.DISABLED)
-        self.save_btn.grid(row=3, column=0, padx=5, pady=3)
+        self.stop_btn.grid(row=2, column=2, padx=5, pady=3)
+        self.save_btn = tk.Button(self, text="scramble + save", command=self.save_scrambled, width=14, state=tk.DISABLED)
+        self.save_btn.grid(row=3, column=0, columnspan=2, padx=5, pady=3)
 
-        # decode
-        tk.Label(self, text="-- receive --").grid(row=4, column=0, columnspan=3, pady=(8,2))
-        tk.Button(self, text="load + decode", command=self.decode, width=14).grid(row=5, column=0, padx=5, pady=3)
+        # decode section
+        tk.Label(self, text="--- receive ---").grid(row=4, column=0, columnspan=4, pady=(8,2))
+        tk.Button(self, text="load file", command=self.load_decode, width=14).grid(row=5, column=0, columnspan=2, padx=5, pady=3)
 
-        # status
-        self.status = tk.Label(self, text="ready", fg="gray", anchor="w")
-        self.status.grid(row=6, column=0, columnspan=3, padx=5, pady=6, sticky="ew")
+        # status bar
+        self.status_var = tk.StringVar()
+        self.status_var.set("ready")
+        self.status_lbl = tk.Label(self, textvariable=self.status_var, fg="gray", anchor="w")
+        self.status_lbl.grid(row=6, column=0, columnspan=4, padx=5, pady=6, sticky="ew")
 
-        self.pack(padx=8, pady=8)
+        self.pack(padx=10, pady=10)
+
+    def toggle_show(self):
+        self.code_entry.config(show="" if self.show_var.get() else "*")
 
     def set_status(self, msg, color="blue"):
-        self.status.config(text=msg, fg=color)
+        self.status_var.set(msg)
+        self.status_lbl.config(fg=color)
         self.update()
 
     def get_key(self):
-        code = self.code_var.get()
+        code = self.code_var.get().strip()
         if not code:
-            tkMessageBox.showerror("error", "enter a code first")
+            tkMessageBox.showerror("error", "enter a passphrase first")
             return None
         return hashlib.md5(code.encode("utf-8")).digest()
 
     def xor_audio(self, data, key):
+        # xor is symmetric - scramble and unscramble are the same operation
         out = bytearray(data)
         klen = len(key)
         for i in xrange(len(out)):
@@ -85,7 +103,6 @@ class App(tk.Frame):
         self.save_btn.config(state=tk.DISABLED)
         self.set_status("recording...")
 
-        # use a thread so the ui doesnt freeze
         self.rec_thread = threading.Thread(target=self._rec_loop)
         self.rec_thread.daemon = True
         self.rec_thread.start()
@@ -108,7 +125,7 @@ class App(tk.Frame):
         self.stop_btn.config(state=tk.DISABLED)
         if self.frames:
             secs = len(self.frames) * CHUNK / float(RATE)
-            self.set_status("recorded %.1fs" % secs, "green")
+            self.set_status("recorded %.1f seconds. click scramble + save." % secs, "green")
             self.save_btn.config(state=tk.NORMAL)
         else:
             self.set_status("nothing recorded", "red")
@@ -117,16 +134,19 @@ class App(tk.Frame):
         key = self.get_key()
         if key is None:
             return
+        if not self.frames:
+            tkMessageBox.showerror("error", "nothing recorded")
+            return
 
         path = tkFileDialog.asksaveasfilename(
             defaultextension=".wav",
-            filetypes=[("WAV", "*.wav")],
-            title="save scrambled file"
+            filetypes=[("WAV file", "*.wav")],
+            title="save scrambled audio"
         )
         if not path:
             return
 
-        self.set_status("scrambling...")
+        self.set_status("scrambling and saving...")
         raw = b"".join(self.frames)
         scrambled = self.xor_audio(raw, key)
 
@@ -136,21 +156,21 @@ class App(tk.Frame):
         wf.setframerate(RATE)
         wf.writeframes(scrambled)
         wf.close()
-        self.set_status("saved: " + os.path.basename(path), "green")
+        self.set_status("saved to " + os.path.basename(path), "green")
 
-    def decode(self):
+    def load_decode(self):
         key = self.get_key()
         if key is None:
             return
 
         path = tkFileDialog.askopenfilename(
-            filetypes=[("WAV", "*.wav")],
+            filetypes=[("WAV file", "*.wav")],
             title="load scrambled file"
         )
         if not path:
             return
 
-        self.set_status("decoding...")
+        self.set_status("loading and decoding...")
         try:
             wf = wave.open(path, "rb")
             data = wf.readframes(wf.getnframes())
@@ -159,7 +179,8 @@ class App(tk.Frame):
             fr = wf.getframerate()
             wf.close()
         except Exception as ex:
-            tkMessageBox.showerror("error", str(ex))
+            tkMessageBox.showerror("error", "could not open file: " + str(ex))
+            self.set_status("error loading file", "red")
             return
 
         audio = self.xor_audio(data, key)
@@ -169,12 +190,11 @@ class App(tk.Frame):
             format=self.audio.get_format_from_width(sw),
             channels=ch, rate=fr, output=True
         )
-        # play in chunks, playing whole thing at once caused buffer issues
         for i in xrange(0, len(audio), CHUNK):
             stream.write(audio[i:i+CHUNK])
         stream.stop_stream()
         stream.close()
-        self.set_status("done", "green")
+        self.set_status("done playing", "green")
 
     def on_close(self):
         self.audio.terminate()
@@ -183,7 +203,7 @@ class App(tk.Frame):
 
 def main():
     root = tk.Tk()
-    app = App(master=root)
+    app = SecretRadio(master=root)
     root.protocol("WM_DELETE_WINDOW", app.on_close)
     root.mainloop()
 
