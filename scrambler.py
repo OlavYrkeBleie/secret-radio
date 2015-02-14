@@ -85,7 +85,6 @@ class SecretRadio(tk.Frame):
         if not code:
             tkMessageBox.showerror("error", "enter a passphrase first")
             return None
-        # encode to bytes before hashing, was breaking on non-ascii chars
         return hashlib.md5(code.encode("utf-8")).digest()
 
     def xor_audio(self, data, key):
@@ -147,7 +146,7 @@ class SecretRadio(tk.Frame):
         if not path:
             return
 
-        self.set_status("scrambling and saving...")
+        self.set_status("scrambling...")
         raw = b"".join(self.frames)
         scrambled = self.xor_audio(raw, key)
 
