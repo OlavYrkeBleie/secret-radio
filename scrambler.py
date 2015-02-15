@@ -146,7 +146,7 @@ class SecretRadio(tk.Frame):
         if not path:
             return
 
-        self.set_status("scrambling...")
+        self.set_status("scrambling and saving...")
         raw = b"".join(self.frames)
         scrambled = self.xor_audio(raw, key)
 
