@@ -32,7 +32,7 @@ class SecretRadio(tk.Frame):
     def __init__(self, master=None):
         tk.Frame.__init__(self, master)
         self.master = master
-        self.master.title("secret radio v0.5")
+        self.master.title("secret radio v0.4")
 
         self.audio = pyaudio.PyAudio()
         self.recording = False
