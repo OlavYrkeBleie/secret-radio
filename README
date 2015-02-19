@@ -3,23 +3,55 @@ secret radio
 
 record voice -> scramble with a passphrase -> send file -> other side decodes
 
-just a thing i made so me and my friends can send voice messages that nobody else can listen to.
-not real encryption, just xor obfuscation on the audio bytes.
-if u open the wav file without the right code it just sounds like static.
-sounds like static if u dont have the right code.
+not real encryption, just makes the audio sound like noise without the right code.
+xor on the pcm audio bytes with key derived from the passphrase.
+tested on windows 7, python 2.7.9
 
 requirements
 ------------
 python 2.7
 pyaudio
 
-install pyaudio:
+install:
   pip install pyaudio
-  (on windows if that fails, get the wheel from lfd.uci.edu/~gohlke/pythonlibs)
+  windows: if that fails, get the wheel from lfd.uci.edu/~gohlke/pythonlibs/#pyaudio
 
 usage
 -----
-1. both people open the program and type the same passphrase
-2. sender clicks record, talks, clicks stop, saves the file
-3. send the file (email, dropbox, whatever)
-4. receiver loads the file, enters same passphrase, clicks decode
+1. both sides open scrambler.py and type the same passphrase
+2. sender: start recording -> speak -> stop -> save scrambled file
+3. send the .wav file somehow (email, dropbox, usb)
+4. receiver: load file -> enter passphrase -> decode + play
+
+raspberry pi / radio plan
+--------------------------
+the end goal is to connect a raspberry pi 2 to a radio and use this for
+actual over-the-air scrambled voice transmission. the rpi 2 came out in
+february 2015 so the timing is good.
+
+hardware plan (not built yet):
+- raspberry pi 2
+- baofeng uv-5r or similar cheap radio (has 3.5mm speaker + mic jacks)
+- usb soundcard for rpi (built in audio is mono and bad quality)
+- wire audio out from rpi to mic input on radio
+- wire speaker output from radio to audio in on rpi
+- gpio pin to control push-to-talk relay
+
+software side:
+- run scrambler.py on both rpis
+- record -> scramble -> play out through radio audio
+- receive radio audio -> decode with passphrase -> hear it
+
+the problem:
+radio doesnt transmit audio as exact bytes. fm compresses frequencies,
+adds noise, and what comes out the other end is NOT the same byte sequence.
+since xor decoding needs the exact same bytes that were encoded,
+even small audio quality loss makes the decode completely wrong.
+
+i dont know how to solve this yet. options i can think of:
+- encode the audio as digital data first (like modem tones) then transmit that
+  but thats a lot more complex (look into AFSK, packet radio)
+- use a scramble method that tolerates imperfect audio, not sure if that exists
+- accept that it only works for file transfer for now, not live radio
+
+for now this works fine for sending files, just not live radio.
