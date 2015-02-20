@@ -178,9 +178,12 @@ class SecretRadio(tk.Frame):
             sw = wf.getsampwidth()
             fr = wf.getframerate()
             wf.close()
-        except Exception as ex:
+        except IOError as ex:
             tkMessageBox.showerror("error", "could not open file: " + str(ex))
-            self.set_status("error loading file", "red")
+            self.set_status("file error", "red")
+        except Exception as ex:
+            tkMessageBox.showerror("error", "unknown error: " + str(ex))
+            self.set_status("error", "red")
             return
 
         audio = self.xor_audio(data, key)
