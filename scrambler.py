@@ -11,7 +11,7 @@
 #   save as wav - sounds like white noise without the key
 #   other side does the same xor to get the original audio back
 #
-# note: this is obfuscation, not encryption. dont use it for anything actually secret.
+# note: this is obfuscation, not real encryption.
 
 import Tkinter as tk
 import tkFileDialog
@@ -194,7 +194,7 @@ class SecretRadio(tk.Frame):
             stream.write(audio[i:i+CHUNK])
         stream.stop_stream()
         stream.close()
-        self.set_status("done playing. passphrase correct if it sounded right.", "green")
+        self.set_status("done playing", "green")
 
     def on_close(self):
         self.audio.terminate()
