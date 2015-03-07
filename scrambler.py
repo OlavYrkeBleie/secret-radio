@@ -6,12 +6,12 @@
 # requires: pyaudio  (pip install pyaudio)
 #
 # how it works:
-#   take the raw pcm audio bytes from the microphone
-#   xor every byte with a repeating key derived from the passphrase (md5)
-#   save as wav - sounds like white noise without the key
-#   other side does the same xor to get the original audio back
+#   take raw pcm audio bytes from mic
+#   xor every byte with repeating key = sha256(passphrase) truncated
+#   save as wav - sounds like static without the key
+#   other side xors with same key, gets original audio back
 #
-# note: this is obfuscation, not real encryption.
+# note: obfuscation only. good enough to keep casual listeners out, not real crypto.
 
 import Tkinter as tk
 import tkFileDialog
@@ -32,7 +32,7 @@ class SecretRadio(tk.Frame):
     def __init__(self, master=None):
         tk.Frame.__init__(self, master)
         self.master = master
-        self.master.title("secret radio v0.4")
+        self.master.title("secret radio v0.6")
 
         self.audio = pyaudio.PyAudio()
         self.recording = False
@@ -42,17 +42,16 @@ class SecretRadio(tk.Frame):
         self.build_ui()
 
     def build_ui(self):
-        # code / passphrase
+        # passphrase row
         tk.Label(self, text="passphrase:").grid(row=0, column=0, sticky="w", padx=5, pady=5)
         self.code_var = tk.StringVar()
         self.code_entry = tk.Entry(self, textvariable=self.code_var, show="*", width=20)
         self.code_entry.grid(row=0, column=1, columnspan=2, padx=5, pady=5, sticky="ew")
-        # show passphrase checkbox
         self.show_var = tk.BooleanVar()
         tk.Checkbutton(self, text="show", variable=self.show_var, command=self.toggle_show).grid(row=0, column=3, padx=3)
 
         # record section
-        tk.Label(self, text="--- record ---").grid(row=1, column=0, columnspan=4, pady=(8,2))
+        tk.Label(self, text="--- send ---").grid(row=1, column=0, columnspan=4, pady=(8,2))
         self.rec_btn = tk.Button(self, text="start recording", command=self.start_rec, width=14)
         self.rec_btn.grid(row=2, column=0, columnspan=2, padx=5, pady=3)
         self.stop_btn = tk.Button(self, text="stop", command=self.stop_rec, width=8, state=tk.DISABLED)
@@ -60,11 +59,11 @@ class SecretRadio(tk.Frame):
         self.save_btn = tk.Button(self, text="scramble + save", command=self.save_scrambled, width=14, state=tk.DISABLED)
         self.save_btn.grid(row=3, column=0, columnspan=2, padx=5, pady=3)
 
-        # decode section
+        # receive section
         tk.Label(self, text="--- receive ---").grid(row=4, column=0, columnspan=4, pady=(8,2))
-        tk.Button(self, text="load file", command=self.load_decode, width=14).grid(row=5, column=0, columnspan=2, padx=5, pady=3)
+        tk.Button(self, text="load + decode", command=self.load_decode, width=14).grid(row=5, column=0, columnspan=2, padx=5, pady=3)
 
-        # status bar
+        # status
         self.status_var = tk.StringVar()
         self.status_var.set("ready")
         self.status_lbl = tk.Label(self, textvariable=self.status_var, fg="gray", anchor="w")
@@ -85,10 +84,12 @@ class SecretRadio(tk.Frame):
         if not code:
             tkMessageBox.showerror("error", "enter a passphrase first")
             return None
-        return hashlib.md5(code.encode("utf-8")).digest()
+        # sha256 gives 32 bytes - more key material than md5 was giving
+        return hashlib.sha256(code.encode("utf-8")).digest()
 
     def xor_audio(self, data, key):
-        # xor is symmetric - scramble and unscramble are the same operation
+        # xor every byte of audio data with repeating key
+        # same function used for scramble AND unscramble (xor is its own inverse)
         out = bytearray(data)
         klen = len(key)
         for i in xrange(len(out)):
@@ -125,7 +126,7 @@ class SecretRadio(tk.Frame):
         self.stop_btn.config(state=tk.DISABLED)
         if self.frames:
             secs = len(self.frames) * CHUNK / float(RATE)
-            self.set_status("recorded %.1f seconds. click scramble + save." % secs, "green")
+            self.set_status("recorded %.1f seconds" % secs, "green")
             self.save_btn.config(state=tk.NORMAL)
         else:
             self.set_status("nothing recorded", "red")
@@ -141,13 +142,18 @@ class SecretRadio(tk.Frame):
         path = tkFileDialog.asksaveasfilename(
             defaultextension=".wav",
             filetypes=[("WAV file", "*.wav")],
-            title="save scrambled audio"
+            title="save scrambled file"
         )
         if not path:
             return
 
-        self.set_status("scrambling and saving...")
+        self.set_status("scrambling...")
         raw = b"".join(self.frames)
+
+        if not raw:
+            tkMessageBox.showerror("error", "recording is empty")
+            return
+
         scrambled = self.xor_audio(raw, key)
 
         wf = wave.open(path, "wb")
@@ -156,7 +162,8 @@ class SecretRadio(tk.Frame):
         wf.setframerate(RATE)
         wf.writeframes(scrambled)
         wf.close()
-        self.set_status("saved to " + os.path.basename(path), "green")
+
+        self.set_status("saved: " + os.path.basename(path), "green")
 
     def load_decode(self):
         key = self.get_key()
@@ -170,7 +177,7 @@ class SecretRadio(tk.Frame):
         if not path:
             return
 
-        self.set_status("loading and decoding...")
+        self.set_status("decoding...")
         try:
             wf = wave.open(path, "rb")
             data = wf.readframes(wf.getnframes())
@@ -179,8 +186,8 @@ class SecretRadio(tk.Frame):
             fr = wf.getframerate()
             wf.close()
         except Exception as ex:
-            tkMessageBox.showerror("error", "could not open file: " + str(ex))
-            self.set_status("error loading file", "red")
+            tkMessageBox.showerror("error", "could not open: " + str(ex))
+            self.set_status("error", "red")
             return
 
         audio = self.xor_audio(data, key)
@@ -194,7 +201,7 @@ class SecretRadio(tk.Frame):
             stream.write(audio[i:i+CHUNK])
         stream.stop_stream()
         stream.close()
-        self.set_status("done playing", "green")
+        self.set_status("done", "green")
 
     def on_close(self):
         self.audio.terminate()
