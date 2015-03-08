@@ -48,7 +48,7 @@ adds noise, and what comes out the other end is NOT the same byte sequence.
 since xor decoding needs the exact same bytes that were encoded,
 even small audio quality loss makes the decode completely wrong.
 
-i dont know how to solve this yet. options i can think of:
+i dont know how to solve this yet. looking into AFSK and packet radio. options i can think of:
 - encode the audio as digital data first (like modem tones) then transmit that
   but thats a lot more complex (look into AFSK, packet radio)
 - use a scramble method that tolerates imperfect audio, not sure if that exists
