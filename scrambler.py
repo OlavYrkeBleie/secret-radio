@@ -126,7 +126,7 @@ class SecretRadio(tk.Frame):
         self.stop_btn.config(state=tk.DISABLED)
         if self.frames:
             secs = len(self.frames) * CHUNK / float(RATE)
-            self.set_status("recorded %.1f seconds" % secs, "green")
+            self.set_status("recorded %.1f seconds. ready to scramble." % secs, "green")
             self.save_btn.config(state=tk.NORMAL)
         else:
             self.set_status("nothing recorded", "red")
