@@ -1,1 +1,3 @@
 pyaudio
+# pydub - optional, if u want mp3 export (also needs ffmpeg)
+# pydub
