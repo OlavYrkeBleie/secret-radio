@@ -126,7 +126,7 @@ class SecretRadio(tk.Frame):
         self.stop_btn.config(state=tk.DISABLED)
         if self.frames:
             secs = len(self.frames) * CHUNK / float(RATE)
-            self.set_status("recorded %.1f seconds. ready to scramble." % secs, "green")
+            self.set_status("recorded %.1f seconds" % secs, "green")
             self.save_btn.config(state=tk.NORMAL)
         else:
             self.set_status("nothing recorded", "red")
@@ -150,8 +150,8 @@ class SecretRadio(tk.Frame):
         self.set_status("scrambling...")
         raw = b"".join(self.frames)
 
-        if not raw:
-            tkMessageBox.showerror("error", "recording is empty")
+        if not raw or len(raw) < CHUNK:
+            tkMessageBox.showerror("error", "recording too short")
             return
 
         scrambled = self.xor_audio(raw, key)
