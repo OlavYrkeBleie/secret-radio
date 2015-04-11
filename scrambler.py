@@ -11,7 +11,8 @@
 #   save as wav - sounds like static without the key
 #   other side xors with same key, gets original audio back
 #
-# note: obfuscation only. good enough to keep casual listeners out, not real crypto.
+# note: obfuscation only. good enough to keep casual listeners out, not real encryption.
+# dont rely on this for anything actually sensitive.
 
 import Tkinter as tk
 import tkFileDialog
@@ -150,8 +151,8 @@ class SecretRadio(tk.Frame):
         self.set_status("scrambling...")
         raw = b"".join(self.frames)
 
-        if not raw or len(raw) < CHUNK:
-            tkMessageBox.showerror("error", "recording too short")
+        if not raw:
+            tkMessageBox.showerror("error", "recording is empty")
             return
 
         scrambled = self.xor_audio(raw, key)
