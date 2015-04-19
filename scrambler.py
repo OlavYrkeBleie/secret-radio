@@ -85,7 +85,7 @@ class SecretRadio(tk.Frame):
         if not code:
             tkMessageBox.showerror("error", "enter a passphrase first")
             return None
-        # sha256 gives 32 bytes - more key material than md5 was giving
+        # sha256 gives 32 bytes - better than md5 (16 bytes) for longer audio
         return hashlib.sha256(code.encode("utf-8")).digest()
 
     def xor_audio(self, data, key):
