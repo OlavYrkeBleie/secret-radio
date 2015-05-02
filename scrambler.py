@@ -85,7 +85,7 @@ class SecretRadio(tk.Frame):
         if not code:
             tkMessageBox.showerror("error", "enter a passphrase first")
             return None
-        # sha256 gives 32 bytes - better than md5 (16 bytes) for longer audio
+        # sha256 gives 32 bytes - more key material than md5 was giving
         return hashlib.sha256(code.encode("utf-8")).digest()
 
     def xor_audio(self, data, key):
@@ -103,7 +103,7 @@ class SecretRadio(tk.Frame):
         self.rec_btn.config(state=tk.DISABLED)
         self.stop_btn.config(state=tk.NORMAL)
         self.save_btn.config(state=tk.DISABLED)
-        self.set_status("recording...")
+        self.set_status("recording... (click stop when done)")
 
         self.rec_thread = threading.Thread(target=self._rec_loop)
         self.rec_thread.daemon = True
