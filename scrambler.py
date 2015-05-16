@@ -103,7 +103,7 @@ class SecretRadio(tk.Frame):
         self.rec_btn.config(state=tk.DISABLED)
         self.stop_btn.config(state=tk.NORMAL)
         self.save_btn.config(state=tk.DISABLED)
-        self.set_status("recording... (click stop when done)")
+        self.set_status("recording...")
 
         self.rec_thread = threading.Thread(target=self._rec_loop)
         self.rec_thread.daemon = True
