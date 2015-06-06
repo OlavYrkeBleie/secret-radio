@@ -33,7 +33,7 @@ class SecretRadio(tk.Frame):
     def __init__(self, master=None):
         tk.Frame.__init__(self, master)
         self.master = master
-        self.master.title("secret radio v0.6")
+        self.master.title("secret radio v0.7")
 
         self.audio = pyaudio.PyAudio()
         self.recording = False
@@ -202,7 +202,8 @@ class SecretRadio(tk.Frame):
             stream.write(audio[i:i+CHUNK])
         stream.stop_stream()
         stream.close()
-        self.set_status("done", "green")
+        fname = os.path.basename(path)
+        self.set_status("decoded " + fname + " ok", "green")
 
     def on_close(self):
         self.audio.terminate()
