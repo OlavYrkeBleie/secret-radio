@@ -93,6 +93,7 @@ class SecretRadio(tk.Frame):
         # same function used for scramble AND unscramble (xor is its own inverse)
         out = bytearray(data)
         klen = len(key)
+        # loop over every byte, xor with key byte at same position (wrapping)
         for i in xrange(len(out)):
             out[i] ^= key[i % klen]
         return bytes(out)
