@@ -33,7 +33,7 @@ class SecretRadio(tk.Frame):
     def __init__(self, master=None):
         tk.Frame.__init__(self, master)
         self.master = master
-        self.master.title("secret radio v0.7")
+        self.master.title("secret radio v0.8")
 
         self.audio = pyaudio.PyAudio()
         self.recording = False
@@ -93,7 +93,6 @@ class SecretRadio(tk.Frame):
         # same function used for scramble AND unscramble (xor is its own inverse)
         out = bytearray(data)
         klen = len(key)
-        # loop over every byte, xor with key byte at same position (wrapping)
         for i in xrange(len(out)):
             out[i] ^= key[i % klen]
         return bytes(out)
