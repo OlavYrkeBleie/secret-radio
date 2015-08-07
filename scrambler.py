@@ -27,6 +27,7 @@ CHUNK = 1024
 FORMAT = pyaudio.paInt16
 CHANNELS = 1
 RATE = 44100
+# 44100 = cd quality. 22050 = smaller files, voice is fine at this rate too
 
 class SecretRadio(tk.Frame):
 
