@@ -27,14 +27,13 @@ CHUNK = 1024
 FORMAT = pyaudio.paInt16
 CHANNELS = 1
 RATE = 44100
-# 44100 = cd quality. 22050 = smaller files, voice is fine at this rate too
 
 class SecretRadio(tk.Frame):
 
     def __init__(self, master=None):
         tk.Frame.__init__(self, master)
         self.master = master
-        self.master.title("secret radio v0.7")
+        self.master.title("secret radio")
 
         self.audio = pyaudio.PyAudio()
         self.recording = False
@@ -86,7 +85,7 @@ class SecretRadio(tk.Frame):
         if not code:
             tkMessageBox.showerror("error", "enter a passphrase first")
             return None
-        # sha256 gives 32 bytes - more key material than md5 was giving
+        # sha256 gives 32 bytes as key
         return hashlib.sha256(code.encode("utf-8")).digest()
 
     def xor_audio(self, data, key):
