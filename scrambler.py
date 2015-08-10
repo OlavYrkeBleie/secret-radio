@@ -149,6 +149,7 @@ class SecretRadio(tk.Frame):
             return
 
         self.set_status("scrambling...")
+        # join all recorded chunks into one bytes object
         raw = b"".join(self.frames)
 
         if not raw:
