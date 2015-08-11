@@ -37,7 +37,7 @@ class SecretRadio(tk.Frame):
 
         self.audio = pyaudio.PyAudio()
         self.recording = False
-        self.frames = []
+        self.frames = []  # stores raw audio chunks from mic
         self.rec_thread = None
 
         self.build_ui()
@@ -149,7 +149,6 @@ class SecretRadio(tk.Frame):
             return
 
         self.set_status("scrambling...")
-        # join all recorded chunks into one bytes object
         raw = b"".join(self.frames)
 
         if not raw:
