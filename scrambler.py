@@ -37,7 +37,7 @@ class SecretRadio(tk.Frame):
 
         self.audio = pyaudio.PyAudio()
         self.recording = False
-        self.frames = []  # stores raw audio chunks from mic
+        self.frames = []
         self.rec_thread = None
 
         self.build_ui()
