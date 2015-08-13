@@ -114,6 +114,7 @@ class SecretRadio(tk.Frame):
                                  rate=RATE, input=True,
                                  frames_per_buffer=CHUNK)
         while self.recording:
+            # exception_on_overflow=False means dont crash if buffer fills up
             data = stream.read(CHUNK, exception_on_overflow=False)
             self.frames.append(data)
         stream.stop_stream()
