@@ -114,7 +114,6 @@ class SecretRadio(tk.Frame):
                                  rate=RATE, input=True,
                                  frames_per_buffer=CHUNK)
         while self.recording:
-            # exception_on_overflow=False means dont crash if buffer fills up
             data = stream.read(CHUNK, exception_on_overflow=False)
             self.frames.append(data)
         stream.stop_stream()
@@ -149,7 +148,7 @@ class SecretRadio(tk.Frame):
         if not path:
             return
 
-        self.set_status("scrambling...")
+        self.set_status("scrambling... (this should be fast)")
         raw = b"".join(self.frames)
 
         if not raw:
