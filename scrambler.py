@@ -148,7 +148,7 @@ class SecretRadio(tk.Frame):
         if not path:
             return
 
-        self.set_status("scrambling... (this should be fast)")
+        self.set_status("scrambling...")
         raw = b"".join(self.frames)
 
         if not raw:
