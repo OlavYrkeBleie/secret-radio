@@ -49,5 +49,6 @@ to make this actually work over radio youd need to:
   - reassemble on the other end
   - THEN xor decode
 this is basically packet radio / ax.25 territory and way beyond what i know.
+direwolf is a software TNC that might be worth looking at but havent tried it yet.
 
 for now: works great for sending scrambled files, not for live radio yet.
