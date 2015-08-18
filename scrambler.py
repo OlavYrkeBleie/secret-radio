@@ -178,7 +178,7 @@ class SecretRadio(tk.Frame):
         if not path:
             return
 
-        self.set_status("decoding... (wrong passphrase = garbage audio)")
+        self.set_status("decoding...")
         try:
             wf = wave.open(path, "rb")
             data = wf.readframes(wf.getnframes())
@@ -203,7 +203,7 @@ class SecretRadio(tk.Frame):
         stream.stop_stream()
         stream.close()
         fname = os.path.basename(path)
-        self.set_status("decoded " + fname + " ok", "green")
+        self.set_status("decoded " + fname + ". if it sounded right, passphrase matched.", "green")
 
     def on_close(self):
         self.audio.terminate()
