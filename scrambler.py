@@ -179,6 +179,7 @@ class SecretRadio(tk.Frame):
             return
 
         self.set_status("decoding...")
+        # open the wav and read all frames at once
         try:
             wf = wave.open(path, "rb")
             data = wf.readframes(wf.getnframes())
@@ -203,7 +204,7 @@ class SecretRadio(tk.Frame):
         stream.stop_stream()
         stream.close()
         fname = os.path.basename(path)
-        self.set_status("decoded " + fname + ". if it sounded right, passphrase matched.", "green")
+        self.set_status("decoded " + fname + " ok", "green")
 
     def on_close(self):
         self.audio.terminate()
