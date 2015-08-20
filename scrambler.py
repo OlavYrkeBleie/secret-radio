@@ -23,10 +23,10 @@ import hashlib
 import threading
 import os
 
-CHUNK = 1024
-FORMAT = pyaudio.paInt16
-CHANNELS = 1
-RATE = 44100
+CHUNK = 1024       # frames per read buffer
+FORMAT = pyaudio.paInt16  # 16-bit signed int pcm
+CHANNELS = 1       # mono
+RATE = 44100       # samples per second
 
 class SecretRadio(tk.Frame):
 
@@ -179,7 +179,6 @@ class SecretRadio(tk.Frame):
             return
 
         self.set_status("decoding...")
-        # open the wav and read all frames at once
         try:
             wf = wave.open(path, "rb")
             data = wf.readframes(wf.getnframes())
