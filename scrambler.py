@@ -11,8 +11,7 @@
 #   save as wav - sounds like static without the key
 #   other side xors with same key, gets original audio back
 #
-# note: obfuscation only. good enough to keep casual listeners out, not real encryption.
-# dont rely on this for anything actually sensitive.
+# note: obfuscation only. fine for keeping nosy people out, not actual security.
 
 import Tkinter as tk
 import tkFileDialog
@@ -23,10 +22,10 @@ import hashlib
 import threading
 import os
 
-CHUNK = 1024       # frames per read buffer
-FORMAT = pyaudio.paInt16  # 16-bit signed int pcm
-CHANNELS = 1       # mono
-RATE = 44100       # samples per second
+CHUNK = 1024
+FORMAT = pyaudio.paInt16
+CHANNELS = 1
+RATE = 44100
 
 class SecretRadio(tk.Frame):
 
